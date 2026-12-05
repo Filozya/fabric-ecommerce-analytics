@@ -221,4 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-# Data – never commit the full Kaggle dataset *.csv !sample_data/*.csv # Secrets .env *.pat
+# Data – never commit the full Kaggle dataset 
+*.csv
+!sample_data/*.csv 
+.env 
+*.pat

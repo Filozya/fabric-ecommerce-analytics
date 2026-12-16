@@ -1,0 +1,34 @@
+// Average bikes per neighbourhood in 5-minute windows
+bikes
+| extend event_time = ingestion_time()
+| summarize avg_bikes = round(avg(No_Bikes), 1) by bin(event_time, 5m), Neighbourhood
+| order by event_time desc
+
+// Top 5 stations with the fewest bikes (latest reading per station)
+bikes
+| extend event_time = ingestion_time()
+| summarize arg_max(event_time, No_Bikes, No_Empty_Docks, Street) by BikepointID
+| top 5 by No_Bikes asc
+
+// Total bikes trend over the last hour
+bikes
+| where ingestion_time() > ago(1h)
+| summarize total_bikes = sum(No_Bikes) by bin(ingestion_time(), 1m)
+| render timechart
+
+// Materialized view: auto-updated summary per neighbourhood
+.create materialized-view with (backfill=true) mv_bikes_by_neighbourhood on table bikes
+{
+    bikes
+    | summarize avg_bikes = avg(No_Bikes), stations = dcount(BikepointID) by Neighbourhood
+}
+
+mv_bikes_by_neighbourhood
+| order by avg_bikes desc
+
+// Activator alert query: stations with fewer than 2 bikes
+bikes
+| extend event_time = ingestion_time()
+| summarize arg_max(event_time, No_Bikes, Street) by BikepointID
+| where No_Bikes < 2
+| count

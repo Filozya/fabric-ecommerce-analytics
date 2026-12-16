@@ -1,0 +1,44 @@
+CREATE SCHEMA sec;
+
+CREATE TABLE sec.user_state_access (
+    user_email VARCHAR(200),
+    state      VARCHAR(2)
+);
+
+INSERT INTO sec.user_state_access VALUES ('user@example.com', 'SP');
+
+SELECT USER_NAME() AS my_login;
+
+CREATE FUNCTION sec.fn_state_filter(@customer_state VARCHAR(2))
+RETURNS TABLE
+WITH SCHEMABINDING
+AS
+RETURN
+    SELECT 1 AS allowed
+    FROM sec.user_state_access
+    WHERE user_email = USER_NAME()
+      AND state = @customer_state;
+
+SELECT customer_state, COUNT(*) AS customers
+FROM dbo.dim_customer
+GROUP BY customer_state
+ORDER BY customers DESC;
+
+CREATE SECURITY POLICY sec.state_policy
+ADD FILTER PREDICATE sec.fn_state_filter(customer_state) ON dbo.dim_customer
+WITH (STATE = ON);
+
+SELECT customer_state, COUNT(*) AS customers
+FROM dbo.dim_customer
+GROUP BY customer_state;
+
+ALTER SECURITY POLICY sec.state_policy WITH (STATE = OFF);
+
+ALTER TABLE dbo.dim_customer
+ALTER COLUMN customer_unique_id
+ADD MASKED WITH (FUNCTION = 'partial(0,"XXXX",4)');
+
+SELECT c.name AS column_name, m.masking_function
+FROM sys.masked_columns AS m
+JOIN sys.columns AS c
+  ON m.object_id = c.object_id AND m.column_id = c.column_id;

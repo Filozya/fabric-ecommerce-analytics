@@ -1,0 +1,60 @@
+-- dim_customer
+DROP TABLE IF EXISTS dbo.dim_customer;
+
+CREATE TABLE dbo.dim_customer AS
+SELECT
+    CAST(ROW_NUMBER() OVER (ORDER BY customer_id) AS INT) AS customer_key,
+    customer_id,
+    customer_unique_id,
+    customer_zip_code_prefix,
+    customer_city,
+    customer_state
+FROM lh_silver.dbo.customers;
+
+-- dim_product
+DROP TABLE IF EXISTS dbo.dim_product;
+
+CREATE TABLE dbo.dim_product AS
+SELECT
+    CAST(ROW_NUMBER() OVER (ORDER BY product_id) AS INT) AS product_key,
+    product_id,
+    product_category_name,
+    product_category_name_english,
+    product_weight_g,
+    product_length_cm,
+    product_height_cm,
+    product_width_cm,
+    product_photos_qty
+FROM lh_silver.dbo.products;
+
+-- dim_date
+DROP TABLE IF EXISTS dbo.dim_date;
+
+CREATE TABLE dbo.dim_date AS
+SELECT
+    CAST(YEAR(d.full_date) * 10000 + MONTH(d.full_date) * 100 + DAY(d.full_date) AS INT) AS date_key,
+    d.full_date,
+    YEAR(d.full_date)                                AS [year],
+    DATEPART(QUARTER, d.full_date)                   AS [quarter],
+    MONTH(d.full_date)                               AS [month],
+    CAST(DATENAME(MONTH, d.full_date) AS VARCHAR(10))   AS month_name,
+    DAY(d.full_date)                                 AS [day],
+    CAST(DATENAME(WEEKDAY, d.full_date) AS VARCHAR(10)) AS day_name,
+    CASE WHEN DATENAME(WEEKDAY, d.full_date) IN ('Saturday', 'Sunday')
+         THEN 1 ELSE 0 END                           AS is_weekend
+FROM (
+    SELECT CAST(DATEADD(DAY, n.num, '2016-01-01') AS DATE) AS full_date
+    FROM (
+        SELECT a.v + b.v * 10 + c.v * 100 + e.v * 1000 AS num
+        FROM       (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS a(v)
+        CROSS JOIN (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS b(v)
+        CROSS JOIN (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS c(v)
+        CROSS JOIN (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS e(v)
+    ) AS n
+    WHERE n.num < 1096
+) AS d;
+
+-- Check the row counts
+SELECT 'dim_customer' AS table_name, COUNT(*) AS row_count FROM dbo.dim_customer
+UNION ALL SELECT 'dim_product', COUNT(*) FROM dbo.dim_product
+UNION ALL SELECT 'dim_date',    COUNT(*) FROM dbo.dim_date;

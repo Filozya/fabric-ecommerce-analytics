@@ -1,0 +1,32 @@
+-- creating fact_sales
+CREATE OR ALTER PROCEDURE dbo.usp_load_fact_sales
+AS
+BEGIN
+    DROP TABLE IF EXISTS dbo.fact_sales;
+
+    CREATE TABLE dbo.fact_sales AS
+    SELECT
+        oi.order_id,
+        oi.order_item_id,
+        dc.customer_key,
+        dp.product_key,
+        CAST(FORMAT(o.order_purchase_timestamp, 'yyyyMMdd') AS INT) AS order_date_key,
+        CAST(o.order_status AS VARCHAR(20))                         AS order_status,
+        oi.seller_id,
+        CAST(oi.price AS DECIMAL(10,2))                             AS price,
+        CAST(oi.freight_value AS DECIMAL(10,2))                     AS freight_value,
+        CAST(oi.price + oi.freight_value AS DECIMAL(10,2))          AS total_amount,
+        DATEDIFF(DAY, o.order_purchase_timestamp,
+                      o.order_delivered_customer_date)              AS delivery_days
+    FROM lh_silver.dbo.order_items AS oi
+    JOIN lh_silver.dbo.orders      AS o  ON oi.order_id   = o.order_id
+    JOIN dbo.dim_customer          AS dc ON o.customer_id = dc.customer_id
+    JOIN dbo.dim_product           AS dp ON oi.product_id = dp.product_id;
+END;
+
+EXEC dbo.usp_load_fact_sales;
+-- fact_sales data validation
+SELECT COUNT(*) AS fact_rows,
+       SUM(total_amount) AS total_revenue,
+       AVG(CAST(delivery_days AS FLOAT)) AS avg_delivery_days
+FROM dbo.fact_sales;

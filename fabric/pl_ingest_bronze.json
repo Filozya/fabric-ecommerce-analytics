@@ -1,0 +1,134 @@
+{
+    "name": "pl_ingest_bronze",
+    "objectId": "00a1354f-bcf2-4151-ba45-05e7d0aa1f2b",
+    "properties": {
+        "activities": [
+            {
+                "name": "ForEach",
+                "type": "ForEach",
+                "dependsOn": [],
+                "typeProperties": {
+                    "items": {
+                        "value": "@pipeline().parameters.tables",
+                        "type": "Expression"
+                    },
+                    "activities": [
+                        {
+                            "name": "Copy data",
+                            "type": "Copy",
+                            "dependsOn": [],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "typeProperties": {
+                                "source": {
+                                    "type": "DelimitedTextSource",
+                                    "storeSettings": {
+                                        "type": "AzureBlobStorageReadSettings",
+                                        "recursive": true,
+                                        "enablePartitionDiscovery": false
+                                    },
+                                    "formatSettings": {
+                                        "type": "DelimitedTextReadSettings"
+                                    },
+                                    "datasetSettings": {
+                                        "annotations": [],
+                                        "linkedService": {
+                                            "name": "lh_bronze",
+                                            "properties": {
+                                                "annotations": [],
+                                                "type": "Lakehouse",
+                                                "typeProperties": {
+                                                    "workspaceId": "e8c472d4-d47f-42ad-a15e-a19989515711",
+                                                    "artifactId": "94d72a83-fad2-4dd4-8f12-195f580692cc",
+                                                    "rootFolder": "Files"
+                                                }
+                                            }
+                                        },
+                                        "type": "DelimitedText",
+                                        "typeProperties": {
+                                            "location": {
+                                                "type": "LakehouseLocation",
+                                                "fileName": {
+                                                    "value": "@concat(item(),'.csv')",
+                                                    "type": "Expression"
+                                                },
+                                                "folderPath": "landing/olist"
+                                            },
+                                            "columnDelimiter": ",",
+                                            "escapeChar": "\"",
+                                            "firstRowAsHeader": true,
+                                            "quoteChar": "\""
+                                        },
+                                        "schema": []
+                                    }
+                                },
+                                "sink": {
+                                    "type": "LakehouseTableSink",
+                                    "tableActionOption": "OverwriteSchema",
+                                    "partitionOption": "None",
+                                    "applyVOrder": false,
+                                    "enableTimestampNtz": false,
+                                    "datasetSettings": {
+                                        "annotations": [],
+                                        "linkedService": {
+                                            "name": "lh_bronze",
+                                            "properties": {
+                                                "annotations": [],
+                                                "type": "Lakehouse",
+                                                "typeProperties": {
+                                                    "workspaceId": "e8c472d4-d47f-42ad-a15e-a19989515711",
+                                                    "artifactId": "94d72a83-fad2-4dd4-8f12-195f580692cc",
+                                                    "rootFolder": "Tables"
+                                                }
+                                            }
+                                        },
+                                        "type": "LakehouseTable",
+                                        "schema": [],
+                                        "typeProperties": {
+                                            "table": {
+                                                "value": "@item()",
+                                                "type": "Expression"
+                                            }
+                                        }
+                                    }
+                                },
+                                "enableStaging": false,
+                                "translator": {
+                                    "type": "TabularTranslator",
+                                    "typeConversion": true,
+                                    "typeConversionSettings": {
+                                        "allowDataTruncation": true,
+                                        "treatBooleanAsNumber": false
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "parameters": {
+            "tables": {
+                "type": "array",
+                "defaultValue": [
+                    "olist_customers_dataset",
+                    "olist_geolocation_dataset",
+                    "olist_order_items_dataset",
+                    "olist_order_payments_dataset",
+                    "olist_order_reviews_dataset",
+                    "olist_orders_dataset",
+                    "olist_products_dataset",
+                    "olist_sellers_dataset",
+                    "product_category_name_translation"
+                ]
+            }
+        },
+        "lastModifiedByObjectId": "7c041ceb-9352-45ce-b0cc-cacbf918a781",
+        "lastPublishTime": "2026-12-05T22:39:14Z"
+    }
+}

@@ -1,0 +1,137 @@
+{
+    "name": "pl_master",
+    "objectId": "5eb43569-a999-4d3a-9eeb-0b1e7f81c00b",
+    "properties": {
+        "activities": [
+            {
+                "name": "Run_Bronze_Ingestion",
+                "type": "InvokePipeline",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "waitOnCompletion": true,
+                    "operationType": "InvokeFabricPipeline",
+                    "pipelineId": "00a1354f-bcf2-4151-ba45-05e7d0aa1f2b",
+                    "workspaceId": "e8c472d4-d47f-42ad-a15e-a19989515711",
+                    "parameters": {
+                        "tables": [
+                            "olist_customers_dataset",
+                            "olist_geolocation_dataset",
+                            "olist_order_items_dataset",
+                            "olist_order_payments_dataset",
+                            "olist_order_reviews_dataset",
+                            "olist_orders_dataset",
+                            "olist_products_dataset",
+                            "olist_sellers_dataset",
+                            "product_category_name_translation"
+                        ]
+                    }
+                },
+                "externalReferences": {
+                    "connection": "49fdd75f-f5e4-45e1-b7d4-11ea98e4e55e"
+                }
+            },
+            {
+                "name": "Run_Silver_Transform",
+                "type": "TridentNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "Run_Bronze_Ingestion",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "7e08623f-3684-4800-874a-e10d2c120372",
+                    "workspaceId": "e8c472d4-d47f-42ad-a15e-a19989515711",
+                    "parameters": {
+                        "load_date": {
+                            "value": {
+                                "value": "@formatDateTime(utcNow(), 'yyyy-MM-dd')",
+                                "type": "Expression"
+                            },
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "name": "Load_Fact_Sales",
+                "type": "SqlServerStoredProcedure",
+                "dependsOn": [
+                    {
+                        "activity": "Run_Silver_Transform",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "storedProcedureName": "dbo.usp_load_fact_sales"
+                },
+                "linkedService": {
+                    "name": "wh_gold",
+                    "properties": {
+                        "annotations": [],
+                        "type": "DataWarehouse",
+                        "typeProperties": {
+                            "endpoint": "yyhuim6hw4wedo3tbzylagmnli-2rzmj2d72swufik6ugmysukxce.datawarehouse.fabric.microsoft.com",
+                            "artifactId": "db097325-cae7-4640-a33a-f7ee63eb66af",
+                            "workspaceId": "e8c472d4-d47f-42ad-a15e-a19989515711"
+                        }
+                    }
+                }
+            },
+            {
+                "name": "Email_On_Failure",
+                "type": "Office365Email",
+                "dependsOn": [
+                    {
+                        "activity": "Run_Silver_Transform",
+                        "dependencyConditions": [
+                            "Failed"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "to": "user@example.com",
+                    "subject": "pl_master FAILED",
+                    "body": "Silver notebook failed in run @{pipeline().RunId}"
+                },
+                "externalReferences": {
+                    "connection": "0236ffe4-4e93-45d0-88fa-e4a2d8ccf205"
+                }
+            }
+        ],
+        "lastModifiedByObjectId": "7c041ceb-9352-45ce-b0cc-cacbf918a781",
+        "lastPublishTime": "2026-12-12T21:59:01Z"
+    }
+}
